@@ -90,6 +90,55 @@ def verify_pin(pin, salt, stored_hash):
     return entered_hash == stored_hash
 
 
+# Create initial cloud admin account
+import secrets
+
+def create_cloud_admin():
+    conn = sqlite3.connect("students.db")
+    cursor = conn.cursor()
+
+    cursor.execute(
+        "SELECT User_ID FROM users WHERE Role='admin'"
+    )
+
+    if cursor.fetchone() is None:
+        try:
+            name = st.secrets["ADMIN_NAME"]
+            username = st.secrets["ADMIN_USERNAME"]
+            email = st.secrets["ADMIN_EMAIL"]
+            pin = st.secrets["ADMIN_PIN"]
+
+            if not pin.isdigit() or len(pin) != 6:
+                st.error("Admin PIN must be 6 digits.")
+                conn.close()
+                return
+
+            salt = secrets.token_hex(16)
+
+            pin_hash = hashlib.pbkdf2_hmac(
+                "sha256",
+                pin.encode(),
+                salt.encode(),
+                310000
+            ).hex()
+
+            cursor.execute("""
+                INSERT INTO users
+                (Full_Name, Username, Email,
+                 PIN_Hash, Salt, Role)
+                VALUES (?, ?, ?, ?, ?, 'admin')
+            """, (name, username, email, pin_hash, salt))
+
+            conn.commit()
+
+        except KeyError:
+            st.error("Admin secrets are not configured.")
+
+    conn.close()
+
+
+create_cloud_admin()
+
 # LOGIN SYSTEM
 if "logged_in" not in st.session_state:
     st.session_state["logged_in"] = False
