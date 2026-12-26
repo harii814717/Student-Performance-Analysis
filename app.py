@@ -12,6 +12,72 @@ st.set_page_config(
 
 import hashlib
 
+# Initialize database tables for local and cloud
+def initialize_database():
+    conn = sqlite3.connect("students.db")
+    cursor = conn.cursor()
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS students (
+            Student_ID INTEGER PRIMARY KEY,
+            Name TEXT NOT NULL,
+            Gender TEXT,
+            Maths INTEGER,
+            Science INTEGER,
+            English INTEGER,
+            Computer INTEGER,
+            Attendance REAL
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS deleted_students (
+            Student_ID INTEGER,
+            Name TEXT,
+            Gender TEXT,
+            Maths INTEGER,
+            Science INTEGER,
+            English INTEGER,
+            Computer INTEGER,
+            Attendance REAL,
+            Deleted_At TEXT
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS users (
+            User_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            Full_Name TEXT NOT NULL,
+            Username TEXT UNIQUE NOT NULL,
+            Email TEXT UNIQUE NOT NULL,
+            PIN_Hash TEXT NOT NULL,
+            Salt TEXT NOT NULL,
+            Role TEXT NOT NULL DEFAULT 'user',
+            Status TEXT NOT NULL DEFAULT 'Active',
+            Created_At TEXT DEFAULT
+            (datetime('now','localtime'))
+        )
+    """)
+
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS login_history (
+            Login_ID INTEGER PRIMARY KEY AUTOINCREMENT,
+            User_ID INTEGER,
+            Username TEXT NOT NULL,
+            Login_Time TEXT DEFAULT
+            (datetime('now','localtime')),
+            Logout_Time TEXT,
+            Status TEXT NOT NULL,
+            FOREIGN KEY (User_ID) REFERENCES users(User_ID)
+        )
+    """)
+
+    conn.commit()
+    conn.close()
+
+
+initialize_database()
+
 # Verify PIN
 def verify_pin(pin, salt, stored_hash):
     entered_hash = hashlib.pbkdf2_hmac(
